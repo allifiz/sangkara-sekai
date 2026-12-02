@@ -25,7 +25,9 @@ export const board = query({
     const characters = await ctx.db.query('officeCharacters').take(100);
     const tasks = await ctx.db.query('officeTasks').order('desc').take(100);
     const knowledge = await ctx.db.query('officeKnowledge').order('desc').take(100);
-    return { member, characters, tasks: tasks.map(({ lease, ...task }) => task), knowledge };
+    const workers = await ctx.db.query('officeWorkers').take(2);
+    return { member, characters, tasks: tasks.map(({ lease, approvedSession, ...task }) => task), knowledge,
+      workers: workers.map(({session, ...worker}) => worker) };
   },
 });
 export const addCharacter = mutation({
@@ -58,11 +60,15 @@ export const createTask = mutation({
   },
 });
 export const claim = mutation({
-  args: { ...access, taskId: v.id('officeTasks'), lease: v.string() },
+  args: { ...access, taskId: v.id('officeTasks'), lease: v.string(), session: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const owner = role(args.key);
     const task = await ctx.db.get(args.taskId);
     if (!task || task.owner !== owner || task.status !== 'pending') throw new Error('Task not available');
+    if (args.session) {
+      const worker = await ctx.db.query('officeWorkers').withIndex('owner', q => q.eq('owner', owner)).unique();
+      if (!worker || worker.session !== args.session || worker.state === 'offline' || Date.now() - worker.lastSeen > 30000 || task.approvedSession !== args.session || !task.approvedAt || Date.now() - task.approvedAt > 600000) throw new Error('Approval expired or worker unavailable');
+    }
     const running = await ctx.db.query('officeTasks').withIndex('owner_status', q => q.eq('owner', owner).eq('status','running')).first();
     if (running) throw new Error('Another task is running');
     const character = await ctx.db.get(task.characterId);
@@ -90,5 +96,37 @@ export const recover = mutation({
     const task = await ctx.db.get(args.taskId);
     if (!task || task.owner !== owner || task.status !== 'running' || Date.now() - (task.startedAt ?? 0) < 300000) throw new Error('Task cannot be recovered yet');
     await ctx.db.patch(task._id, { status: 'failed', lease: undefined, result: 'Worker interrupted; create a new task to retry.', updatedAt: Date.now() });
+  },
+});
+
+export const workerPresence = mutation({
+  args: { ...access, session: v.string(), model: v.string(), state: v.union(v.literal('idle'), v.literal('busy'), v.literal('offline')) },
+  handler: async (ctx, args) => {
+    const owner = role(args.key);
+    const worker = await ctx.db.query('officeWorkers').withIndex('owner', q => q.eq('owner', owner)).unique();
+    if (worker && worker.session !== args.session && worker.state !== 'offline' && Date.now() - worker.lastSeen < 30000) throw new Error('Another worker is active');
+    const data = { owner, session: bounded(args.session, 100), model: bounded(args.model, 100), state: args.state, lastSeen: Date.now() };
+    if (worker) await ctx.db.patch(worker._id, data); else await ctx.db.insert('officeWorkers', data);
+  },
+});
+export const approve = mutation({
+  args: { ...access, taskId: v.id('officeTasks') },
+  handler: async (ctx, args) => {
+    const owner = role(args.key);
+    const task = await ctx.db.get(args.taskId);
+    const worker = await ctx.db.query('officeWorkers').withIndex('owner', q => q.eq('owner', owner)).unique();
+    if (!task || task.owner !== owner || task.status !== 'pending') throw new Error('Task unavailable');
+    if (!worker || worker.state === 'offline' || Date.now() - worker.lastSeen > 30000) throw new Error('Start your local worker first');
+    await ctx.db.patch(task._id, {approvedAt: Date.now(), approvedSession: worker.session});
+  },
+});
+export const approvedTasks = query({
+  args: { ...access, session: v.string() },
+  handler: async (ctx, args) => {
+    const owner = role(args.key);
+    const worker = await ctx.db.query('officeWorkers').withIndex('owner', q => q.eq('owner', owner)).unique();
+    if (!worker || worker.session !== args.session || worker.state === 'offline') return [];
+    const tasks = await ctx.db.query('officeTasks').withIndex('owner_status', q => q.eq('owner', owner).eq('status','pending')).take(20);
+    return tasks.filter(t => t.approvedSession === args.session && t.approvedAt && Date.now() - t.approvedAt < 600000).map(t => ({_id:t._id,title:t.title}));
   },
 });
