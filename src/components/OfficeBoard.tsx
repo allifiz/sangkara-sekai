@@ -30,6 +30,7 @@ function Board({ accessKey, logout }: { accessKey: string; logout: () => void })
     try { await fn(new FormData(form)); form.reset(); } catch { setError('Operation failed. Check access, input and task status.'); } finally { setBusy(false); }
   }
   const value = (d: FormData, k: string) => String(d.get(k) ?? '');
+  if (board === null) return <section className="bg-slate-900 text-white p-4"><p>Invalid access key or office not configured.</p><button onClick={logout}>Try again</button></section>;
   return <section className="bg-slate-900 text-white p-5 space-y-4 overflow-auto max-h-[70vh]">
     <header className="flex justify-between"><h2 className="text-xl">Sangkara Sekai · {board?.member ?? 'Loading'}</h2><button onClick={logout}>Lock workspace</button></header>
     {error && <p role="alert">{error}</p>}
