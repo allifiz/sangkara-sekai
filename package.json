@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npm-run-all --parallel dev:backend dev:frontend",
+    "worker": "node scripts/chatgpt-poc.mjs serve gpt-5.6-luna",
     "build": "tsc && vite build",
     "lint": "eslint .",
     "predev": "convex dev --run init --until-success",
