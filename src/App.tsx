@@ -92,7 +92,7 @@ export default function Home() {
 
         <footer className="justify-end bottom-0 left-0 w-full flex items-center mt-4 gap-3 p-6 flex-wrap pointer-events-none">
           <div className="flex gap-4 flex-grow pointer-events-none">
-            <button className="bg-slate-800 text-white px-4 py-2" onClick={() => setOfficeOpen(v => !v)}>{officeOpen ? 'World' : 'Office workspace'}</button>
+            <button type="button" className="pointer-events-auto cursor-pointer relative z-10 bg-slate-800 text-white px-4 py-2" onClick={() => setOfficeOpen(v => !v)}>{officeOpen ? 'World' : 'Office workspace'}</button>
             <FreezeButton />
             <MusicButton />
             <Button href="https://github.com/a16z-infra/ai-town" imgUrl={starImg}>
