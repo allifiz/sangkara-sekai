@@ -20,7 +20,8 @@ function bounded(value: string, max: number) {
 export const board = query({
   args: access,
   handler: async (ctx, { key }) => {
-    const member = role(key);
+    let member: 'founder' | 'ceo';
+    try { member = role(key); } catch { return null; }
     const characters = await ctx.db.query('officeCharacters').take(100);
     const tasks = await ctx.db.query('officeTasks').order('desc').take(100);
     const knowledge = await ctx.db.query('officeKnowledge').order('desc').take(100);
