@@ -36,7 +36,7 @@ const storageDir = join(homedir(), '.local', 'share', 'sangkara-sekai', 'chatgpt
 const sdkPath = resolve(process.env.SIWC_DEVKIT_DIR || join(homedir(), 'sign-in-with-chatgpt-devkit'), 'packages/local/dist/index.js');
 const command = process.argv[2] || 'status';
 async function main() {
-  if (!['login','status','models','test','logout','work'].includes(command)) throw new Error('Use login, status, models, test, or logout.');
+  if (!['login','status','models','test','logout','work'].includes(command)) throw new Error('Use login, status, models, test, work, or logout.');
   await mkdir(storageDir, { recursive: true, mode: 0o700 });
   const { createChatGPT } = await import(pathToFileURL(sdkPath).href);
   const chatgpt = createChatGPT({
@@ -110,6 +110,7 @@ async function main() {
     const client = new ConvexHttpClient(url);
     const ref = name => makeFunctionReference('office:' + name);
     const board = await client.query(ref('board'), { key });
+    if (!board) throw new Error('Invalid office access key.');
     const tasks = board.tasks.filter(t => t.owner === board.member && t.status === 'pending');
     console.table(tasks.map(t => ({ id: t._id, title: t.title })));
     if (!tasks.length) return;
