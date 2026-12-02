@@ -1,4 +1,5 @@
 import Game from './components/Game.tsx';
+import OfficeBoard from './components/OfficeBoard';
 
 import { ToastContainer } from 'react-toastify';
 import a16zImg from '../assets/a16z.png';
@@ -18,6 +19,7 @@ import { MAX_HUMAN_PLAYERS } from '../convex/constants.ts';
 import PoweredByConvex from './components/PoweredByConvex.tsx';
 
 export default function Home() {
+  const [officeOpen, setOfficeOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-between font-body game-background">
@@ -74,7 +76,7 @@ export default function Home() {
 
       <div className="w-full lg:h-screen min-h-screen relative isolate overflow-hidden lg:p-8 shadow-2xl flex flex-col justify-start">
         <h1 className="mx-auto text-4xl p-3 sm:text-8xl lg:text-9xl font-bold font-display leading-none tracking-wide game-title w-full text-left sm:text-center sm:w-auto">
-          AI Town
+          Sangkara Sekai
         </h1>
 
         <div className="max-w-xs md:max-w-xl lg:max-w-none mx-auto my-4 text-center text-base sm:text-xl md:text-2xl text-white leading-tight shadow-solid">
@@ -86,10 +88,11 @@ export default function Home() {
           </Unauthenticated> */}
         </div>
 
-        <Game />
+        {officeOpen ? <OfficeBoard /> : <Game />}
 
         <footer className="justify-end bottom-0 left-0 w-full flex items-center mt-4 gap-3 p-6 flex-wrap pointer-events-none">
           <div className="flex gap-4 flex-grow pointer-events-none">
+            <button className="bg-slate-800 text-white px-4 py-2" onClick={() => setOfficeOpen(v => !v)}>{officeOpen ? 'World' : 'Office workspace'}</button>
             <FreezeButton />
             <MusicButton />
             <Button href="https://github.com/a16z-infra/ai-town" imgUrl={starImg}>
