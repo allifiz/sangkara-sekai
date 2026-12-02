@@ -21,6 +21,19 @@ export default defineSchema({
     .index('conversationId', ['worldId', 'conversationId'])
     .index('messageUuid', ['conversationId', 'messageUuid']),
 
+  officeCharacters: defineTable({
+    name: v.string(), role: v.string(), persona: v.string(),
+  }),
+  officeTasks: defineTable({
+    characterId: v.id('officeCharacters'), title: v.string(), prompt: v.string(),
+    owner: v.union(v.literal('founder'), v.literal('ceo')),
+    status: v.union(v.literal('pending'), v.literal('running'), v.literal('completed'), v.literal('failed')),
+    result: v.optional(v.string()), updatedAt: v.number(),
+    lease: v.optional(v.string()), startedAt: v.optional(v.number()),
+  }).index('owner_status', ['owner', 'status']),
+  officeKnowledge: defineTable({
+    text: v.string(), author: v.union(v.literal('founder'), v.literal('ceo')),
+  }),
   ...agentTables,
   ...aiTownTables,
   ...engineTables,
