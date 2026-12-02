@@ -36,7 +36,7 @@ const storageDir = join(homedir(), '.local', 'share', 'sangkara-sekai', 'chatgpt
 const sdkPath = resolve(process.env.SIWC_DEVKIT_DIR || join(homedir(), 'sign-in-with-chatgpt-devkit'), 'packages/local/dist/index.js');
 const command = process.argv[2] || 'status';
 async function main() {
-  if (!['login','status','models','test','logout','work'].includes(command)) throw new Error('Use login, status, models, test, work, or logout.');
+  if (!['login','status','models','test','logout','work','serve'].includes(command)) throw new Error('Use login, status, models, test, work, serve, or logout.');
   await mkdir(storageDir, { recursive: true, mode: 0o700 });
   const { createChatGPT } = await import(pathToFileURL(sdkPath).href);
   const chatgpt = createChatGPT({
@@ -98,7 +98,7 @@ async function main() {
   }
   const model = process.argv[3];
   if (!models.some(m => m.slug === model)) throw new Error('Choose a model slug from the models command.');
-  if (command === 'work') {
+  if (command === 'work' || command === 'serve') {
     const { ConvexHttpClient } = await import('convex/browser');
     const { makeFunctionReference } = await import('convex/server');
     const { config } = await import('dotenv');
@@ -111,6 +111,11 @@ async function main() {
     const ref = name => makeFunctionReference('office:' + name);
     const board = await client.query(ref('board'), { key });
     if (!board) throw new Error('Invalid office access key.');
+    if (command === 'serve') {
+      const { serveWorker } = await import('./office-worker.mjs');
+      await serveWorker({ client, ref, key, chatgpt, model, member: board.member });
+      return;
+    }
     const tasks = board.tasks.filter(t => t.owner === board.member && t.status === 'pending');
     console.table(tasks.map(t => ({ id: t._id, title: t.title })));
     if (!tasks.length) return;
